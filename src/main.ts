@@ -1,9 +1,11 @@
 import { device } from "@shared/device";
 import {
   formatCountdown,
-  formatSightingDetails,
+  // formatSightingDetails, // no longer needed for new sighting elements
+  parseSightingTelemetry,
   selectNextSighting,
   type Sighting,
+  type SightingTelemetry,
 } from "@shared/sightings";
 import { column, render, row, textWidth, type Node } from "@busy-app/busy-lib";
 import manifest from "./appmeta/manifest.json";
@@ -11,6 +13,8 @@ import manifest from "./appmeta/manifest.json";
 const APP = manifest.id;
 const WHITE = "#FFFFFFFF";
 const SUBTLE_WHITE = "#FFFFFF80";
+const SKY_CYAN = "#38BDF8FF";
+const WARM_AMBER = "#FBBF24FF";
 
 const SCREEN_WIDTH = 72;
 const SCREEN_HEIGHT = 16;
@@ -81,7 +85,44 @@ function firstRowFrame(firstRow: string): Node {
   };
 }
 
-function buildLayoutElements(timerText: string, location: string, bottomText: string) {
+function telemetryTextNode(id: string, text: string, color: string): Node {
+  return {
+    type: "text",
+    id,
+    text,
+    font: "small",
+    color,
+  };
+}
+
+function bottomTelemetryRow(telemetry: SightingTelemetry): Node {
+  return row({
+    width: SCREEN_WIDTH,
+    justify: "between",
+    align: "baseline",
+  }, [
+    row({ gap: 0, align: "baseline" }, [
+      telemetryTextNode("appear-deg", `${telemetry.appearDeg}°`, WHITE),
+      telemetryTextNode("appear-dir", telemetry.appearDir, SKY_CYAN),
+    ]),
+    row({ gap: 0, align: "baseline" }, [
+      telemetryTextNode("max-deg", `${telemetry.maxElevationDeg}°`, WHITE),
+      telemetryTextNode("visible-dur", `${telemetry.visibleMinutes}m`, WARM_AMBER),
+    ]),
+    row({ gap: 0, align: "baseline" }, [
+      telemetryTextNode("disappear-deg", `${telemetry.disappearDeg}°`, WHITE),
+      telemetryTextNode("disappear-dir", telemetry.disappearDir, SKY_CYAN),
+    ]),
+  ]);
+}
+
+
+function buildLayoutElements(
+  timerText: string,
+  location: string,
+  bottomText: string,
+  telemetry: SightingTelemetry | null = null,
+) {
   const topChildren: Node[] = [];
   let locationWidth = SCREEN_WIDTH;
 
@@ -93,12 +134,15 @@ function buildLayoutElements(timerText: string, location: string, bottomText: st
 
   topChildren.push(locationFrame(location, locationWidth));
 
+  const bottomNode = telemetry
+    ? bottomTelemetryRow(telemetry)
+    : firstRowFrame(bottomText);
+
   return render(column({
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
-    justify: "center",
+    justify: "between",
     align: "start",
-    gap: 1,
   }, [
     row({
       width: SCREEN_WIDTH,
@@ -106,9 +150,10 @@ function buildLayoutElements(timerText: string, location: string, bottomText: st
       align: "baseline",
       gap: TOP_ROW_GAP,
     }, topChildren),
-    firstRowFrame(bottomText),
+    bottomNode,
   ]), { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
 }
+
 
 function cleanLocationName(value: string): string {
   return value
@@ -149,6 +194,7 @@ function main(): void {
   let targetTimerText = "";
   let targetLocation = "";
   let targetBottomText = "";
+  let targetTelemetry: SightingTelemetry | null = null;
   let targetKey = "";
   let drawnKey = "";
   const drawnById = new Map<string, string>();
@@ -183,6 +229,7 @@ function main(): void {
           targetTimerText,
           targetLocation,
           targetBottomText,
+          targetTelemetry,
         );
 
         const nextIds = new Set<string>();
@@ -235,12 +282,19 @@ function main(): void {
     }
   };
 
-  const requestDraw = (nextTimerText: string, nextLocation: string, nextBottomText: string) => {
+  const requestDraw = (
+  nextTimerText: string,
+  nextLocation: string,
+  nextBottomText: string,
+  nextTelemetry: SightingTelemetry | null = null,
+  ) => {
     if (stopped) return;
-    const nextKey = `${nextTimerText}\0${nextLocation}\0${nextBottomText}`;
+    const telemetryKey = nextTelemetry ? JSON.stringify(nextTelemetry) : "";
+    const nextKey = `${nextTimerText}\0${nextLocation}\0${nextBottomText}\0${telemetryKey}`;
     targetTimerText = nextTimerText;
     targetLocation = nextLocation;
     targetBottomText = nextBottomText;
+    targetTelemetry = nextTelemetry;
     targetKey = nextKey;
     if (targetKey === drawnKey) return;
     void flushDraw().catch(report);
@@ -265,7 +319,8 @@ function main(): void {
     requestDraw(
       formatCountdown(currentSighting.startMs, nowMs),
       city,
-      formatSightingDetails(currentSighting),
+      "",
+      parseSightingTelemetry(currentSighting),
     );
 
     if (nowMs < currentSighting.startMs) {
