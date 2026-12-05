@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "location": {
+      "type": "geolocation",
+      "label": "Location",
+      "description": "Where the ISS pass is calculated for. Auto-detect finds the place from the BUSY Bar's internet address.",
+      "default": {
+        "mode": "auto",
+        "name": "Auto"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "format_version": 1,
+  "id": "app.andre.iss_pass",
+  "name": "ISS Pass",
+  "version": "0.1.0",
+  "api_version": "27.12.0",
+  "description": "Displays the next ISS pass",
+  "author": "Andre"
+}
