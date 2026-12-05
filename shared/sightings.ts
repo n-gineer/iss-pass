@@ -242,3 +242,22 @@ export function formatCountdown(startMs: number, nowMs: number = Date.now()): st
   }
   return `${minutes}m`;
 }
+
+function stripAbove(value: string): string {
+  return value.replace(/\babove\b/gi, "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Formats sighting details for the bottom row without the start countdown
+ * and with the word "above" removed from each field.
+ */
+export function formatSightingDetails(sighting: Sighting): string {
+  return [
+    sighting.visible,
+    sighting.maxHeight,
+    sighting.appears,
+    sighting.disappears,
+  ]
+    .map(stripAbove)
+    .join(" | ");
+}

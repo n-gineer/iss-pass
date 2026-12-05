@@ -1,11 +1,21 @@
 import { device } from "@shared/device";
-import { formatCountdown, selectNextSighting, type Sighting } from "@shared/sightings";
-import { column, render, type Node } from "@busy-app/busy-lib";
+import {
+  formatCountdown,
+  formatSightingDetails,
+  selectNextSighting,
+  type Sighting,
+} from "@shared/sightings";
+import { column, render, row, textWidth, type Node } from "@busy-app/busy-lib";
 import manifest from "./appmeta/manifest.json";
 
 const APP = manifest.id;
 const WHITE = "#FFFFFFFF";
 const SUBTLE_WHITE = "#FFFFFF80";
+
+const SCREEN_WIDTH = 72;
+const SCREEN_HEIGHT = 16;
+const TOP_ROW_GAP = 3;
+const TIMER_FONT = "small" as const;
 
 const DEFAULT_COUNTRY = "United States";
 const DEFAULT_REGION = "DC";
@@ -33,14 +43,24 @@ function settingString(value: unknown, fallback: string): string {
     : fallback;
 }
 
-function locationFrame(location: string): Node {
+function timerFrame(timerText: string): Node {
+  return {
+    type: "text",
+    id: "timer",
+    text: timerText,
+    font: TIMER_FONT,
+    color: WHITE,
+  };
+}
+
+function locationFrame(location: string, width: number): Node {
   return {
     type: "text",
     id: "location",
     text: location,
     font: "bold",
     color: WHITE,
-    width: 72,
+    width,
     scroll_rate: 900,
     scroll_start_delay: 1000,
     scroll_repeat_delay: 2500,
@@ -54,11 +74,40 @@ function firstRowFrame(firstRow: string): Node {
     text: firstRow,
     font: "small",
     color: SUBTLE_WHITE,
-    width: 72,
+    width: SCREEN_WIDTH,
     scroll_rate: 700,
     scroll_start_delay: 1000,
     scroll_repeat_delay: 2500,
   };
+}
+
+function buildLayoutElements(timerText: string, location: string, bottomText: string) {
+  const topChildren: Node[] = [];
+  let locationWidth = SCREEN_WIDTH;
+
+  if (timerText.length > 0) {
+    const timerWidth = textWidth(timerText, TIMER_FONT);
+    locationWidth = Math.max(1, SCREEN_WIDTH - timerWidth - TOP_ROW_GAP);
+    topChildren.push(timerFrame(timerText));
+  }
+
+  topChildren.push(locationFrame(location, locationWidth));
+
+  return render(column({
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT,
+    justify: "center",
+    align: "start",
+    gap: 1,
+  }, [
+    row({
+      width: SCREEN_WIDTH,
+      justify: "start",
+      align: "baseline",
+      gap: TOP_ROW_GAP,
+    }, topChildren),
+    firstRowFrame(bottomText),
+  ]), { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
 }
 
 function cleanLocationName(value: string): string {
@@ -79,11 +128,6 @@ function buildLocationSlug(country: unknown, region: unknown, city: unknown): st
   return `${cleanCountry}-${cleanRegion}-${cleanCity}`;
 }
 
-function formatSighting(sighting: Sighting, nowMs: number): string {
-  const countdown = formatCountdown(sighting.startMs, nowMs);
-  return `${countdown} | ${sighting.visible} | ${sighting.maxHeight} | ${sighting.appears} | ${sighting.disappears}`;
-}
-
 async function lookupCityPage(slug: string): Promise<{ firstRow: Sighting | null }> {
   const response = await fetch(`${NASA_CITY_PAGE_BASE}${slug}.html`);
   const html = await response.text();
@@ -102,10 +146,12 @@ function main(): void {
   let backoffMs = INITIAL_BACKOFF_MS;
   let tickTimer: ReturnType<typeof setTimeout> | undefined;
 
+  let targetTimerText = "";
   let targetLocation = "";
   let targetBottomText = "";
-  let drawnLocation = "";
-  let drawnBottomText = "";
+  let targetKey = "";
+  let drawnKey = "";
+  const drawnById = new Map<string, string>();
   let drawInFlight = false;
 
   const report = (error: unknown) =>
@@ -131,25 +177,45 @@ function main(): void {
     if (drawInFlight) return;
     drawInFlight = true;
     try {
-      while (!stopped && (targetLocation !== drawnLocation || targetBottomText !== drawnBottomText)) {
-        const nextLocation = targetLocation;
-        const nextBottomText = targetBottomText;
-
-        const allElements = render(column({
-          width: 72,
-          height: 16,
-          justify: "center",
-          align: "center",
-          gap: 1,
-        }, [
-          locationFrame(nextLocation),
-          firstRowFrame(nextBottomText),
-        ]), { width: 72, height: 16 });
-
-        const changedElements = allElements.filter((el) =>
-          (el.id === "location" && nextLocation !== drawnLocation) ||
-          (el.id === "first-row" && nextBottomText !== drawnBottomText),
+      while (!stopped && targetKey !== drawnKey) {
+        const stepKey = targetKey;
+        const nextElements = buildLayoutElements(
+          targetTimerText,
+          targetLocation,
+          targetBottomText,
         );
+
+        const nextIds = new Set<string>();
+        const serializedNext: Array<{ id: string; serialized: string }> = [];
+        const changedElements: typeof nextElements = [];
+
+        for (const el of nextElements) {
+          if (!el.id) continue;
+          nextIds.add(el.id);
+          const serialized = JSON.stringify(el);
+          serializedNext.push({ id: el.id, serialized });
+          if (drawnById.get(el.id) !== serialized) {
+            changedElements.push(el);
+          }
+        }
+
+        const removedIds: string[] = [];
+        for (const prevId of drawnById.keys()) {
+          if (!nextIds.has(prevId)) {
+            removedIds.push(prevId);
+          }
+        }
+
+        if (removedIds.length > 0) {
+          await device.DisplayClear({
+            application_name: APP,
+            element_ids: removedIds,
+          });
+          for (const id of removedIds) {
+            drawnById.delete(id);
+          }
+          if (stopped) break;
+        }
 
         if (changedElements.length > 0) {
           await device.DisplayDraw({
@@ -157,21 +223,26 @@ function main(): void {
             priority: 50,
             elements: changedElements,
           });
+          for (const entry of serializedNext) {
+            drawnById.set(entry.id, entry.serialized);
+          }
         }
 
-        drawnLocation = nextLocation;
-        drawnBottomText = nextBottomText;
+        drawnKey = stepKey;
       }
     } finally {
       drawInFlight = false;
     }
   };
 
-  const requestDraw = (nextLocation: string, nextBottomText: string) => {
+  const requestDraw = (nextTimerText: string, nextLocation: string, nextBottomText: string) => {
     if (stopped) return;
+    const nextKey = `${nextTimerText}\0${nextLocation}\0${nextBottomText}`;
+    targetTimerText = nextTimerText;
     targetLocation = nextLocation;
     targetBottomText = nextBottomText;
-    if (targetLocation === drawnLocation && targetBottomText === drawnBottomText) return;
+    targetKey = nextKey;
+    if (targetKey === drawnKey) return;
     void flushDraw().catch(report);
   };
 
@@ -191,7 +262,11 @@ function main(): void {
       return;
     }
 
-    requestDraw(city, formatSighting(currentSighting, nowMs));
+    requestDraw(
+      formatCountdown(currentSighting.startMs, nowMs),
+      city,
+      formatSightingDetails(currentSighting),
+    );
 
     if (nowMs < currentSighting.startMs) {
       const msToNextMinute = MINUTE_MS - (nowMs % MINUTE_MS) + BOUNDARY_BUFFER_MS;
@@ -212,7 +287,7 @@ function main(): void {
       backoffMs = INITIAL_BACKOFF_MS;
       currentSighting = lookup.firstRow;
       if (!currentSighting) {
-        requestDraw(city, "No first sighting found");
+        requestDraw("", city, "No first sighting found");
         scheduleNext(EMPTY_REFRESH_MS, () => {
           void refreshSighting().catch(report);
         });
@@ -222,7 +297,7 @@ function main(): void {
       if (stopped) return;
       report(error);
       currentSighting = null;
-      requestDraw(city, "Lookup failed");
+      requestDraw("", city, "Lookup failed");
       const delay = backoffMs;
       backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
       scheduleNext(delay, () => {
@@ -251,7 +326,7 @@ function main(): void {
     }
 
     if (stopped) return;
-    requestDraw(city, "Fetching first sighting...");
+    requestDraw("", city, "Fetching first sighting...");
     await refreshSighting();
   };
 

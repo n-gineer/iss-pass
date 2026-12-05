@@ -1,6 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatCountdown, selectNextSighting } from "../shared/sightings.ts";
+import {
+  formatCountdown,
+  formatSightingDetails,
+  selectNextSighting,
+} from "../shared/sightings.ts";
 
 function makeTableHtml(rows) {
   const trs = rows
@@ -169,5 +173,35 @@ describe("formatCountdown", () => {
     const now = 1_000_000;
     assert.equal(formatCountdown(now, now), "Now");
     assert.equal(formatCountdown(now - 2 * MIN, now), "Now");
+  });
+});
+
+describe("formatSightingDetails", () => {
+  it("formats bottom row without timer and removes the word above", () => {
+    const formatted = formatSightingDetails({
+      date: "Sat Dec 05, 5:22 PM",
+      visible: "1 min",
+      maxHeight: "10°",
+      appears: "10° above WSW",
+      disappears: "10° above SW",
+      startMs: 1_796_520_120_000,
+      eligibleUntilMs: 1_796_520_240_000,
+    });
+
+    assert.equal(formatted, "1 min | 10° | 10° WSW | 10° SW");
+  });
+
+  it("removes case-insensitive standalone occurrences of above while preserving other words", () => {
+    const formatted = formatSightingDetails({
+      date: "Wed Dec 02, 6:08 PM",
+      visible: "5 min",
+      maxHeight: "17°",
+      appears: "Above 10° WNW",
+      disappears: "10° ABOVE Horizon",
+      startMs: 1_796_263_680_000,
+      eligibleUntilMs: 1_796_264_040_000,
+    });
+
+    assert.equal(formatted, "5 min | 17° | 10° WNW | 10° Horizon");
   });
 });
