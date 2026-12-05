@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "iss_pass",
   "private": true,
   "version": "0.1.0",
@@ -6,6 +6,7 @@
   "author": "n-gineer",
   "type": "module",
   "scripts": {
+    "test": "node --test",
     "typecheck": "tsc",
     "build": "busy-cli build",
     "app:install": "busy-cli app install",

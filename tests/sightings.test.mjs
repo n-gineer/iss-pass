@@ -1,0 +1,138 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { selectNextSighting } from "../shared/sightings.ts";
+
+function makeTableHtml(rows) {
+  const trs = rows
+    .map(
+      (cells) =>
+        `<tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`,
+    )
+    .join("\n");
+
+  return `
+    <html>
+      <body>
+        <table>
+          <tr>
+            <th>Date</th>
+            <th>Visible</th>
+            <th>Max Height</th>
+            <th>Appears</th>
+            <th>Disappears</th>
+          </tr>
+          ${trs}
+        </table>
+      </body>
+    </html>
+  `;
+}
+
+describe("selectNextSighting", () => {
+  it("selects a future row", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 6:08 PM", "5 min", "17°", "10° above NW", "10° above E"],
+    ]);
+    const now = new Date(2026, 11, 2, 18, 0, 0, 0).getTime();
+
+    assert.deepEqual(selectNextSighting(html, now), {
+      date: "Wed Dec 02, 6:08 PM",
+      visible: "5 min",
+      maxHeight: "17",
+      appears: "10 above NW",
+      disappears: "10 above E",
+    });
+  });
+
+  it("selects an in-progress row", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"],
+    ]);
+    const now = new Date(2026, 11, 2, 18, 10, 30, 0).getTime();
+
+    const selected = selectNextSighting(html, now);
+    assert.equal(selected?.date, "Wed Dec 02, 6:08 PM");
+  });
+
+  it("applies the exact one-minute grace cutoff", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"],
+    ]);
+    // Start 18:08 + 5 min visible = 18:13 + 1 min grace = 18:14:00.000
+    const justBeforeCutoff = new Date(2026, 11, 2, 18, 13, 59, 999).getTime();
+    const atExactCutoff = new Date(2026, 11, 2, 18, 14, 0, 0).getTime();
+
+    assert.equal(selectNextSighting(html, justBeforeCutoff)?.date, "Wed Dec 02, 6:08 PM");
+    assert.equal(selectNextSighting(html, atExactCutoff), null);
+  });
+
+  it("skips expired rows and returns null when no row qualifies", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"],
+      ["Thu Dec 03, 5:20 PM", "3 min", "22", "11 above WNW", "10 above NE"],
+    ]);
+    const afterAll = new Date(2026, 11, 3, 17, 24, 0, 0).getTime();
+
+    assert.equal(selectNextSighting(html, afterAll), null);
+  });
+
+  it("selects the first qualifying row in table order", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"],
+      ["Thu Dec 03, 5:20 PM", "4 mins", "22", "11 above WNW", "10 above NE"],
+      ["Fri Dec 04, 6:10 PM", "6 min", "45", "10 above W", "10 above ENE"],
+    ]);
+    const now = new Date(2026, 11, 3, 17, 15, 0, 0).getTime();
+
+    const selected = selectNextSighting(html, now);
+    assert.equal(selected?.date, "Thu Dec 03, 5:20 PM");
+    assert.equal(selected?.visible, "4 mins");
+  });
+
+  it("skips malformed dates, weekdays, clocks, and durations", () => {
+    const html = makeTableHtml([
+      ["Not a date", "5 min", "17", "10 above NW", "10 above E"],
+      ["Sat Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"], // wrong weekday in 2025/2026/2027
+      ["Wed Dec 02, 13:08 PM", "5 min", "17", "10 above NW", "10 above E"], // invalid 12-hour clock
+      ["Wed Dec 02, 6:65 PM", "5 min", "17", "10 above NW", "10 above E"], // invalid minute
+      ["Wed Dec 02, 6:08 PM", "-2 min", "17", "10 above NW", "10 above E"], // negative duration
+      ["Wed Dec 02, 6:08 PM", "soon", "17", "10 above NW", "10 above E"], // invalid duration
+      ["Wed Feb 30, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"], // nonexistent calendar date
+      ["Wed Dec 02, 6:08 PM", "5 min", "17", "10 above NW", "10 above E"], // valid 2026 row, already expired
+      ["Mon Dec 03, 5:20 PM", "4 min", "22", "11 above WNW", "10 above NE"], // wrong weekday for 2026
+      ["Fri Dec 04, 6:10 PM", "6 min", "45", "10 above W", "10 above ENE"],
+    ]);
+    const now = new Date(2026, 11, 3, 12, 0, 0, 0).getTime();
+
+    const selected = selectNextSighting(html, now);
+    assert.equal(selected?.date, "Fri Dec 04, 6:10 PM");
+  });
+
+  it("handles December-to-January year rollover", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 30, 6:00 PM", "4 min", "15", "10 above NW", "10 above ENE"],
+      ["Thu Dec 31, 6:50 PM", "5 min", "20", "10 above WNW", "12 above NE"],
+      ["Fri Jan 01, 5:55 PM", "6 min", "35", "10 above W", "10 above ENE"],
+    ]);
+    // 2027-01-01 12:00 local: Dec 30 & Dec 31 (2026) are past; Jan 1 (2027, Friday) is upcoming.
+    const now = new Date(2027, 0, 1, 12, 0, 0, 0).getTime();
+
+    const selected = selectNextSighting(html, now);
+    assert.equal(selected?.date, "Fri Jan 01, 5:55 PM");
+  });
+
+  it("handles 12:00 AM and 12:00 PM correctly", () => {
+    const html = makeTableHtml([
+      ["Wed Dec 02, 12:05 AM", "3 min", "12", "10 above S", "10 above E"],
+      ["Wed Dec 02, 12:05 PM", "3 min", "12", "10 above S", "10 above E"],
+    ]);
+    const now = new Date(2026, 11, 2, 11, 0, 0, 0).getTime();
+
+    const selected = selectNextSighting(html, now);
+    assert.equal(selected?.date, "Wed Dec 02, 12:05 PM");
+  });
+
+  it("returns null when no table exists", () => {
+    assert.equal(selectNextSighting("<div>No table</div>", Date.now()), null);
+  });
+});
