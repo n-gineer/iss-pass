@@ -1,5 +1,5 @@
 import { device } from "@shared/device";
-import { selectNextSighting, type Sighting } from "@shared/sightings";
+import { formatCountdown, selectNextSighting, type Sighting } from "@shared/sightings";
 import { column, render, type Node } from "@busy-app/busy-lib";
 import manifest from "./appmeta/manifest.json";
 
@@ -12,6 +12,12 @@ const DEFAULT_REGION = "DC";
 const DEFAULT_CITY = "NASA Headquarters";
 
 const NASA_CITY_PAGE_BASE = "https://iss-sts.hqmce.nasa.gov/iss-sts-cities-html/";
+
+const MINUTE_MS = 60_000;
+const BOUNDARY_BUFFER_MS = 50;
+const EMPTY_REFRESH_MS = 15 * 60_000;
+const INITIAL_BACKOFF_MS = 60_000;
+const MAX_BACKOFF_MS = 15 * 60_000;
 
 interface AppSettings {
   values?: {
@@ -55,23 +61,6 @@ function firstRowFrame(firstRow: string): Node {
   };
 }
 
-async function drawFrame(location: string, bottomText: string): Promise<void> {
-  await device.DisplayDraw({
-    application_name: APP,
-    priority: 50,
-    elements: render(column({
-      width: 72,
-      height: 16,
-      justify: "center",
-      align: "center",
-      gap: 1,
-    }, [
-      locationFrame(location),
-      firstRowFrame(bottomText),
-    ]), { width: 72, height: 16 }),
-  });
-}
-
 function cleanLocationName(value: string): string {
   return value
     .trim()
@@ -90,8 +79,9 @@ function buildLocationSlug(country: unknown, region: unknown, city: unknown): st
   return `${cleanCountry}-${cleanRegion}-${cleanCity}`;
 }
 
-function formatSighting(sighting: Sighting): string {
-  return `${sighting.date} | ${sighting.visible} | ${sighting.maxHeight} | ${sighting.appears} | ${sighting.disappears}`;
+function formatSighting(sighting: Sighting, nowMs: number): string {
+  const countdown = formatCountdown(sighting.startMs, nowMs);
+  return `${countdown} | ${sighting.visible} | ${sighting.maxHeight} | ${sighting.appears} | ${sighting.disappears}`;
 }
 
 async function lookupCityPage(slug: string): Promise<{ firstRow: Sighting | null }> {
@@ -102,47 +92,178 @@ async function lookupCityPage(slug: string): Promise<{ firstRow: Sighting | null
   };
 }
 
-async function main(): Promise<void> {
+function main(): void {
   let stopped = false;
   let location = buildLocationSlug(DEFAULT_COUNTRY, DEFAULT_REGION, DEFAULT_CITY);
   let city = settingString(DEFAULT_CITY, "Location");
 
+  let currentSighting: Sighting | null = null;
+  let fetchInFlight = false;
+  let backoffMs = INITIAL_BACKOFF_MS;
+  let tickTimer: ReturnType<typeof setTimeout> | undefined;
+
+  let targetLocation = "";
+  let targetBottomText = "";
+  let drawnLocation = "";
+  let drawnBottomText = "";
+  let drawInFlight = false;
+
   const report = (error: unknown) =>
     console.error(`${APP}: ${error instanceof Error ? error.message : String(error)}`);
 
-  try {
-    const settings = await device.AppsSettingsGet({ app_id: APP }) as AppSettings;
-    location = buildLocationSlug(
-      settings.values?.country,
-      settings.values?.region,
-      settings.values?.city,
-    );
-    city = settingString(settings.values?.city, DEFAULT_CITY);
-  } catch (error) {
-    console.warn(`${APP}: Could not read settings: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const clearTimer = () => {
+    if (tickTimer !== undefined) {
+      clearTimeout(tickTimer);
+      tickTimer = undefined;
+    }
+  };
 
-  await drawFrame(city, "Fetching first sighting...").catch(report);
+  const scheduleNext = (delayMs: number, action: () => void) => {
+    clearTimer();
+    if (stopped) return;
+    tickTimer = setTimeout(() => {
+      tickTimer = undefined;
+      if (!stopped) action();
+    }, Math.max(0, delayMs));
+  };
 
-  try {
-    const lookup = await lookupCityPage(location);
-    await drawFrame(
-      city,
-      lookup.firstRow ? formatSighting(lookup.firstRow) : "No first sighting found",
-    ).catch(report);
-  } catch (error) {
-    await drawFrame(city, "Lookup failed").catch(report);
-    report(error);
-  }
+  const flushDraw = async (): Promise<void> => {
+    if (drawInFlight) return;
+    drawInFlight = true;
+    try {
+      while (!stopped && (targetLocation !== drawnLocation || targetBottomText !== drawnBottomText)) {
+        const nextLocation = targetLocation;
+        const nextBottomText = targetBottomText;
+
+        const allElements = render(column({
+          width: 72,
+          height: 16,
+          justify: "center",
+          align: "center",
+          gap: 1,
+        }, [
+          locationFrame(nextLocation),
+          firstRowFrame(nextBottomText),
+        ]), { width: 72, height: 16 });
+
+        const changedElements = allElements.filter((el) =>
+          (el.id === "location" && nextLocation !== drawnLocation) ||
+          (el.id === "first-row" && nextBottomText !== drawnBottomText),
+        );
+
+        if (changedElements.length > 0) {
+          await device.DisplayDraw({
+            application_name: APP,
+            priority: 50,
+            elements: changedElements,
+          });
+        }
+
+        drawnLocation = nextLocation;
+        drawnBottomText = nextBottomText;
+      }
+    } finally {
+      drawInFlight = false;
+    }
+  };
+
+  const requestDraw = (nextLocation: string, nextBottomText: string) => {
+    if (stopped) return;
+    targetLocation = nextLocation;
+    targetBottomText = nextBottomText;
+    if (targetLocation === drawnLocation && targetBottomText === drawnBottomText) return;
+    void flushDraw().catch(report);
+  };
+
+  const updateAndSchedule = () => {
+    if (stopped || fetchInFlight) return;
+
+    if (!currentSighting) {
+      scheduleNext(EMPTY_REFRESH_MS, () => {
+        void refreshSighting().catch(report);
+      });
+      return;
+    }
+
+    const nowMs = Date.now();
+    if (nowMs >= currentSighting.eligibleUntilMs) {
+      void refreshSighting().catch(report);
+      return;
+    }
+
+    requestDraw(city, formatSighting(currentSighting, nowMs));
+
+    if (nowMs < currentSighting.startMs) {
+      const msToNextMinute = MINUTE_MS - (nowMs % MINUTE_MS) + BOUNDARY_BUFFER_MS;
+      const msToStart = currentSighting.startMs - nowMs + BOUNDARY_BUFFER_MS;
+      scheduleNext(Math.min(msToNextMinute, msToStart), updateAndSchedule);
+    } else {
+      const msToEligibleEnd = currentSighting.eligibleUntilMs - nowMs + BOUNDARY_BUFFER_MS;
+      scheduleNext(msToEligibleEnd, updateAndSchedule);
+    }
+  };
+
+  const refreshSighting = async (): Promise<void> => {
+    if (stopped || fetchInFlight) return;
+    fetchInFlight = true;
+    try {
+      const lookup = await lookupCityPage(location);
+      if (stopped) return;
+      backoffMs = INITIAL_BACKOFF_MS;
+      currentSighting = lookup.firstRow;
+      if (!currentSighting) {
+        requestDraw(city, "No first sighting found");
+        scheduleNext(EMPTY_REFRESH_MS, () => {
+          void refreshSighting().catch(report);
+        });
+        return;
+      }
+    } catch (error) {
+      if (stopped) return;
+      report(error);
+      currentSighting = null;
+      requestDraw(city, "Lookup failed");
+      const delay = backoffMs;
+      backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
+      scheduleNext(delay, () => {
+        void refreshSighting().catch(report);
+      });
+      return;
+    } finally {
+      fetchInFlight = false;
+    }
+
+    updateAndSchedule();
+  };
+
+  const start = async (): Promise<void> => {
+    try {
+      const settings = await device.AppsSettingsGet({ app_id: APP }) as AppSettings;
+      if (stopped) return;
+      location = buildLocationSlug(
+        settings.values?.country,
+        settings.values?.region,
+        settings.values?.city,
+      );
+      city = settingString(settings.values?.city, DEFAULT_CITY);
+    } catch (error) {
+      console.warn(`${APP}: Could not read settings: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    if (stopped) return;
+    requestDraw(city, "Fetching first sighting...");
+    await refreshSighting();
+  };
 
   const unbind = listen("input", (event) => {
     if (stopped || event.key !== "back" || event.action !== "short") return;
 
     stopped = true;
+    clearTimer();
     setTimeout(unbind, 0);
   });
+
+  void start().catch(report);
 }
 
-void main().catch((error) =>
-  console.error(`${APP}: ${error instanceof Error ? error.message : String(error)}`),
-);
+main();

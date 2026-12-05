@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { selectNextSighting } from "../shared/sightings.ts";
+import { formatCountdown, selectNextSighting } from "../shared/sightings.ts";
 
 function makeTableHtml(rows) {
   const trs = rows
@@ -34,6 +34,7 @@ describe("selectNextSighting", () => {
       ["Wed Dec 02, 6:08 PM", "5 min", "17&deg;", "10&#176; above NW", "10&#xB0; above E"],
     ]);
     const now = new Date(2026, 11, 2, 18, 0, 0, 0).getTime();
+    const expectedStartMs = new Date(2026, 11, 2, 18, 8, 0, 0).getTime();
 
     assert.deepEqual(selectNextSighting(html, now), {
       date: "Wed Dec 02, 6:08 PM",
@@ -41,6 +42,8 @@ describe("selectNextSighting", () => {
       maxHeight: "17°",
       appears: "10° above NW",
       disappears: "10° above E",
+      startMs: expectedStartMs,
+      eligibleUntilMs: expectedStartMs + 6 * 60_000,
     });
   });
 
@@ -134,5 +137,37 @@ describe("selectNextSighting", () => {
 
   it("returns null when no table exists", () => {
     assert.equal(selectNextSighting("<div>No table</div>", Date.now()), null);
+  });
+});
+
+describe("formatCountdown", () => {
+  const MIN = 60_000;
+  const HOUR = 60 * MIN;
+  const DAY = 24 * HOUR;
+
+  it("formats days, hours, and minutes when at least one day remains", () => {
+    const now = 1_000_000;
+    assert.equal(formatCountdown(now + 2 * DAY + 3 * HOUR + 15 * MIN, now), "2d 3h 15m");
+    assert.equal(formatCountdown(now + 1 * DAY, now), "1d 0h 0m");
+  });
+
+  it("omits days when less than one day remains", () => {
+    const now = 1_000_000;
+    assert.equal(formatCountdown(now + 23 * HOUR + 59 * MIN, now), "23h 59m");
+    assert.equal(formatCountdown(now + 1 * HOUR, now), "1h 0m");
+  });
+
+  it("omits days and hours when less than one hour remains", () => {
+    const now = 1_000_000;
+    assert.equal(formatCountdown(now + 59 * MIN, now), "59m");
+    assert.equal(formatCountdown(now + 1 * MIN, now), "1m");
+    assert.equal(formatCountdown(now + 30_000, now), "1m");
+    assert.equal(formatCountdown(now + 59_995, now), "1m");
+  });
+
+  it("returns Now when the pass has started or is in progress", () => {
+    const now = 1_000_000;
+    assert.equal(formatCountdown(now, now), "Now");
+    assert.equal(formatCountdown(now - 2 * MIN, now), "Now");
   });
 });

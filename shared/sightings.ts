@@ -4,6 +4,8 @@ export interface Sighting {
   maxHeight: string;
   appears: string;
   disappears: string;
+  startMs: number;
+  eligibleUntilMs: number;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -32,6 +34,8 @@ const MONTHS: Record<string, number> = {
 };
 
 const MS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const GRACE_MS = 60_000;
 
 const DATE_PATTERN = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s+(\d{1,2}):(\d{2})\s+(AM|PM)$/i;
@@ -199,17 +203,42 @@ export function selectNextSighting(html: string, now: number | Date = Date.now()
 
     prevMonth = dateParts.month;
 
-    const eligibleUntil = startDate.getTime() + visibleMinutes * MS_PER_MINUTE + GRACE_MS;
-    if (nowMs < eligibleUntil) {
+    const startMs = startDate.getTime();
+    const eligibleUntilMs = startMs + visibleMinutes * MS_PER_MINUTE + GRACE_MS;
+    if (nowMs < eligibleUntilMs) {
       return {
         date: cells[0],
         visible: cells[1],
         maxHeight: cells[2],
         appears: cells[3],
         disappears: cells[4],
+        startMs,
+        eligibleUntilMs,
       };
     }
   }
 
   return null;
+}
+
+/**
+ * Formats the time remaining until a pass starts as compact days/hours/minutes,
+ * omitting days when < 1 day and hours when < 1 hour, or "Now" once started.
+ */
+export function formatCountdown(startMs: number, nowMs: number = Date.now()): string {
+  const remainingMs = startMs - nowMs;
+  if (remainingMs <= 0) return "Now";
+
+  const totalMinutes = Math.ceil(remainingMs / MS_PER_MINUTE);
+  const days = Math.floor(totalMinutes / MINUTES_PER_DAY);
+  const hours = Math.floor((totalMinutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR);
+  const minutes = totalMinutes % MINUTES_PER_HOUR;
+
+  if (days > 0) {
+    return `${days}d ${hours}h ${minutes}m`;
+  }
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
 }
