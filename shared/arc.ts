@@ -10,8 +10,8 @@ const PEAK_X = 35.5;
 
 const PALETTE: Record<string, string> = {
   ".": "#00000000",
-  h: "#0D3314FF",
-  a: "#164E63FF",
+  h : "#1B4332FF", // DEEP PINE "h"orizon; ALT: "#0D3314FF",
+  a: "#1D4E89FF", // ORBITAL BLUE "a"rc; ALT: #164E63FF",
 };
 
 export function elevationToY(deg: number): number {
@@ -48,8 +48,8 @@ export function buildPassArcXpm2(telemetry: SightingTelemetry): string {
   });
 }
 
-export const START_PIXEL_COLOR = "#22C55EFF"; // bright green start/appear pixel
-export const END_PIXEL_COLOR = "#F87171FF"; // coral red end/disappear pixel
+export const START_PIXEL_COLOR = "#2EC4B6FF"; //#22C55EFF"; // bright green start/appear pixel
+export const END_PIXEL_COLOR = "#E76F51FF"; //##F87171FF"; // coral red end/disappear pixel
 
 export function buildSinglePixelXpm2(color: string): string {
   return generateXpm2({

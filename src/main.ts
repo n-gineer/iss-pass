@@ -18,10 +18,13 @@ import {
 import manifest from "./appmeta/manifest.json";
 
 const APP = manifest.id;
-const WHITE = "#FFFFFFFF";
+// const WHITE = "#FFFFFFFF";
+const MOONLIGHT = "#E2E8F0FF";
+const TWILIGHT = "#64748BFF";
+const SOFT_SILVER ="#CBD5E1FF";
 const SUBTLE_WHITE = "#FFFFFF80";
-const SKY_CYAN = "#38BDF8FF";
-const WARM_AMBER = "#FBBF24FF";
+const HORIZON_CYAN = "#48CAE4FF"; //SKY_CYAN = "#38BDF8FF";
+const SOFT_AMBER = "#F4A261FF"; //WARM_AMBER = "#FBBF24FF";
 
 const SCREEN_WIDTH = 72;
 const SCREEN_HEIGHT = 16;
@@ -60,7 +63,7 @@ function timerFrame(timerText: string): Node {
     id: "timer",
     text: timerText,
     font: TIMER_FONT,
-    color: WHITE,
+    color: MOONLIGHT,
   };
 }
 
@@ -70,7 +73,7 @@ function locationFrame(location: string, width: number): Node {
     id: "location",
     text: location,
     font: "bold",
-    color: WHITE,
+    color: TWILIGHT,
     width,
     scroll_rate: 900,
     scroll_start_delay: 1000,
@@ -109,16 +112,16 @@ function bottomTelemetryRow(telemetry: SightingTelemetry): Node {
     align: "baseline",
   }, [
     row({ gap: 0, align: "baseline" }, [
-      telemetryTextNode("appear-deg", `${telemetry.appearDeg}`, WHITE), //omitted ° to save pixels
-      telemetryTextNode("appear-dir", telemetry.appearDir, SKY_CYAN),
+      telemetryTextNode("appear-deg", `${telemetry.appearDeg}`, SOFT_SILVER), //omitted ° to save pixels
+      telemetryTextNode("appear-dir", telemetry.appearDir, HORIZON_CYAN),
     ]),
     row({ gap: 0, align: "baseline" }, [
-      telemetryTextNode("max-deg", `${telemetry.maxElevationDeg}°`, WHITE),
-      telemetryTextNode("visible-dur", `${telemetry.visibleMinutes}m`, WARM_AMBER),
+      telemetryTextNode("max-deg", `${telemetry.maxElevationDeg}°`, SOFT_SILVER),
+      telemetryTextNode("visible-dur", `${telemetry.visibleMinutes}m`, SOFT_AMBER),
     ]),
     row({ gap: 0, align: "baseline" }, [
-      telemetryTextNode("disappear-deg", `${telemetry.disappearDeg}`, WHITE), //omitted ° to save pixels
-      telemetryTextNode("disappear-dir", telemetry.disappearDir, SKY_CYAN),
+      telemetryTextNode("disappear-deg", `${telemetry.disappearDeg}`, SOFT_SILVER), //omitted ° to save pixels
+      telemetryTextNode("disappear-dir", telemetry.disappearDir, HORIZON_CYAN),
     ]),
   ]);
 }
