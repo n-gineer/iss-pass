@@ -7,7 +7,8 @@ import {
   type Sighting,
   type SightingTelemetry,
 } from "@shared/sightings";
-import { column, render, row, textWidth, type Node } from "@busy-app/busy-lib";
+import { column, render, row, stack, textWidth, type Node } from "@busy-app/busy-lib";
+import { buildPassArcXpm2 } from "@shared/arc";
 import manifest from "./appmeta/manifest.json";
 
 const APP = manifest.id;
@@ -138,7 +139,7 @@ function buildLayoutElements(
     ? bottomTelemetryRow(telemetry)
     : firstRowFrame(bottomText);
 
-  return render(column({
+  const foreground = column({
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
     justify: "between",
@@ -151,7 +152,23 @@ function buildLayoutElements(
       gap: TOP_ROW_GAP,
     }, topChildren),
     bottomNode,
-  ]), { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
+  ]);
+
+  const root = telemetry
+    ? stack({}, [
+        {
+          type: "xpmbitmap",
+          id: "pass-arc",
+          data: buildPassArcXpm2(telemetry),
+          width: SCREEN_WIDTH,
+          height: SCREEN_HEIGHT,
+        },
+        foreground,
+      ])
+    : foreground;
+
+  return render(root, { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
+
 }
 
 

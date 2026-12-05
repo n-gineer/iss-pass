@@ -1,0 +1,49 @@
+import { generateXpm2 } from "@busy-app/busy-lib";
+import type { SightingTelemetry } from "./sightings.js";
+
+const WIDTH = 72;
+const HEIGHT = 16;
+const HORIZON_Y = 15;
+const MIN_ARC_Y = 0;
+const MAX_ARC_Y = 9;
+const PEAK_X = 35.5;
+
+const PALETTE: Record<string, string> = {
+  ".": "#00000000",
+  h: "#0D3314FF",
+  a: "#164E63FF",
+};
+
+export function elevationToY(deg: number): number {
+  const raw = Math.round(MAX_ARC_Y - ((deg - 10) / (90 - 10)) * MAX_ARC_Y);
+  return Math.min(MAX_ARC_Y, Math.max(MIN_ARC_Y, raw));
+}
+
+export function buildPassArcXpm2(telemetry: SightingTelemetry): string {
+  const grid = Array.from({ length: HEIGHT }, () => Array<string>(WIDTH).fill("."));
+
+  // Subtle horizon baseline along y = 15
+  for (let x = 0; x < WIDTH; x++) {
+    grid[HORIZON_Y][x] = "h";
+  }
+
+  const yStart = elevationToY(telemetry.appearDeg);
+  const yEnd = elevationToY(telemetry.disappearDeg);
+  const yPeak = Math.min(elevationToY(telemetry.maxElevationDeg), yStart, yEnd);
+
+  for (let x = 0; x < WIDTH; x++) {
+    const t = x <= 35 ? (PEAK_X - x) / PEAK_X : (x - PEAK_X) / PEAK_X;
+    const edgeY = x <= 35 ? yStart : yEnd;
+    const y = Math.min(
+      MAX_ARC_Y,
+      Math.max(MIN_ARC_Y, Math.round(yPeak + (edgeY - yPeak) * t * t)),
+    );
+
+    grid[y][x] = "a";
+  }
+
+  return generateXpm2({
+    palette: PALETTE,
+    grid: grid.map((row) => row.join("")),
+  });
+}
