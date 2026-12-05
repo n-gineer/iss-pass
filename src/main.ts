@@ -8,7 +8,13 @@ import {
   type SightingTelemetry,
 } from "@shared/sightings";
 import { column, render, row, stack, textWidth, type Node } from "@busy-app/busy-lib";
-import { buildPassArcXpm2 } from "@shared/arc";
+import {
+  buildPassArcXpm2,
+  buildSinglePixelXpm2,
+  END_PIXEL_COLOR,
+  getPassEndpointCoords,
+  START_PIXEL_COLOR,
+} from "@shared/arc";
 import manifest from "./appmeta/manifest.json";
 
 const APP = manifest.id;
@@ -153,19 +159,40 @@ function buildLayoutElements(
     }, topChildren),
     bottomNode,
   ]);
+  
+    let root: Node = foreground;
 
-  const root = telemetry
-    ? stack({}, [
-        {
-          type: "xpmbitmap",
-          id: "pass-arc",
-          data: buildPassArcXpm2(telemetry),
-          width: SCREEN_WIDTH,
-          height: SCREEN_HEIGHT,
-        },
-        foreground,
-      ])
-    : foreground;
+  if (telemetry) {
+    const { yStart, yEnd } = getPassEndpointCoords(telemetry);
+    root = stack({}, [
+      {
+        type: "xpmbitmap",
+        id: "pass-arc",
+        data: buildPassArcXpm2(telemetry),
+        width: SCREEN_WIDTH,
+        height: SCREEN_HEIGHT,
+      },
+      foreground,
+      {
+        type: "xpmbitmap",
+        id: "pass-start",
+        data: buildSinglePixelXpm2(START_PIXEL_COLOR),
+        width: 1,
+        height: 1,
+        dx: 0,
+        dy: yStart,
+      },
+      {
+        type: "xpmbitmap",
+        id: "pass-end",
+        data: buildSinglePixelXpm2(END_PIXEL_COLOR),
+        width: 1,
+        height: 1,
+        dx: SCREEN_WIDTH - 1,
+        dy: yEnd,
+      },
+    ]);
+  }
 
   return render(root, { width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
 

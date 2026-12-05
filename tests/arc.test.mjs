@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPassArcXpm2, elevationToY } from "../shared/arc.ts";
+import {
+  buildPassArcXpm2,
+  buildSinglePixelXpm2,
+  END_PIXEL_COLOR,
+  elevationToY,
+  getPassEndpointCoords,
+  START_PIXEL_COLOR,
+} from "../shared/arc.ts";
 
 /**
  * Helper to parse the pixel grid rows out of an XPM2 string.
@@ -77,4 +84,35 @@ test("buildPassArcXpm2 renders 72x16 grid, y=15 horizon, and y=10 blank gap", ()
     assert.equal(rows[expectedPeakY][36], "a");
     assert.equal(rows[expectedEndY][71], "a");
   }
+});
+
+test("buildSinglePixelXpm2 and getPassEndpointCoords produce 1x1 endpoint bitmaps and coordinates", () => {
+  const telemetry = {
+    appearDeg: 10,
+    appearDir: "WSW",
+    maxElevationDeg: 68,
+    visibleMinutes: 6,
+    disappearDeg: 26,
+    disappearDir: "ENE",
+  };
+
+  const coords = getPassEndpointCoords(telemetry);
+  assert.deepEqual(coords, {
+    yStart: elevationToY(10),
+    yEnd: elevationToY(26),
+  });
+
+  const startXpm2 = buildSinglePixelXpm2(START_PIXEL_COLOR);
+  const startLines = startXpm2.trim().split(/\r?\n/);
+  assert.equal(startLines[0], "! XPM2");
+  assert.equal(startLines[1], "1 1 1 1");
+  assert.ok(startLines[2].toLowerCase().includes(START_PIXEL_COLOR.slice(0, 7).toLowerCase()));
+  assert.equal(startLines[3], "p");
+
+  const endXpm2 = buildSinglePixelXpm2(END_PIXEL_COLOR);
+  const endLines = endXpm2.trim().split(/\r?\n/);
+  assert.equal(endLines[0], "! XPM2");
+  assert.equal(endLines[1], "1 1 1 1");
+  assert.ok(endLines[2].toLowerCase().includes(END_PIXEL_COLOR.slice(0, 7).toLowerCase()));
+  assert.equal(endLines[3], "p");
 });

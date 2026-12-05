@@ -47,3 +47,23 @@ export function buildPassArcXpm2(telemetry: SightingTelemetry): string {
     grid: grid.map((row) => row.join("")),
   });
 }
+
+export const START_PIXEL_COLOR = "#22C55EFF"; // bright green start/appear pixel
+export const END_PIXEL_COLOR = "#F87171FF"; // coral red end/disappear pixel
+
+export function buildSinglePixelXpm2(color: string): string {
+  return generateXpm2({
+    palette: { p: color },
+    grid: ["p"],
+  });
+}
+
+export function getPassEndpointCoords(telemetry: SightingTelemetry): {
+  yStart: number;
+  yEnd: number;
+} {
+  return {
+    yStart: elevationToY(telemetry.appearDeg),
+    yEnd: elevationToY(telemetry.disappearDeg),
+  };
+}
