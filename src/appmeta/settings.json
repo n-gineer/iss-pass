@@ -2,14 +2,29 @@
   "format_version": 1,
   "version": 1,
   "fields": {
-    "location": {
-      "type": "geolocation",
-      "label": "Location",
-      "description": "Where the ISS pass is calculated for. Auto-detect finds the place from the BUSY Bar's internet address.",
-      "default": {
-        "mode": "auto",
-        "name": "Auto"
-      }
+    "country": {
+      "type": "string",
+      "label": "Country",
+      "description": "Country used for ISS pass lookup. Field must match: https://iss-sts.hqmce.nasa.gov/",
+      "default": "United States",
+      "min_length": 1,
+      "max_length": 64
+    },
+    "region": {
+      "type": "string",
+      "label": "Region/State",
+      "description": "Region or state used for ISS pass lookup. Field must match: https://iss-sts.hqmce.nasa.gov/",
+      "default": "DC",
+      "min_length": 0,
+      "max_length": 64
+    },
+    "city": {
+      "type": "string",
+      "label": "City",
+      "description": "City used for ISS pass lookup. Field must match: https://iss-sts.hqmce.nasa.gov/",
+      "default": "NASA Headquarters",
+      "min_length": 1,
+      "max_length": 64
     }
   }
 }

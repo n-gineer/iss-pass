@@ -1,9 +1,9 @@
-{
+﻿{
   "name": "iss_pass",
   "private": true,
   "version": "0.1.0",
   "description": "Displays the next ISS pass",
-  "author": "Andre",
+  "author": "n-gineer",
   "type": "module",
   "scripts": {
     "typecheck": "tsc",
@@ -25,3 +25,4 @@
     "@busy-app/busy-lib": "^0.21.1"
   }
 }
+
