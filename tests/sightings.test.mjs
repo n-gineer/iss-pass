@@ -31,16 +31,16 @@ function makeTableHtml(rows) {
 describe("selectNextSighting", () => {
   it("selects a future row", () => {
     const html = makeTableHtml([
-      ["Wed Dec 02, 6:08 PM", "5 min", "17°", "10° above NW", "10° above E"],
+      ["Wed Dec 02, 6:08 PM", "5 min", "17&deg;", "10&#176; above NW", "10&#xB0; above E"],
     ]);
     const now = new Date(2026, 11, 2, 18, 0, 0, 0).getTime();
 
     assert.deepEqual(selectNextSighting(html, now), {
       date: "Wed Dec 02, 6:08 PM",
       visible: "5 min",
-      maxHeight: "17",
-      appears: "10 above NW",
-      disappears: "10 above E",
+      maxHeight: "17°",
+      appears: "10° above NW",
+      disappears: "10° above E",
     });
   });
 

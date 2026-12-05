@@ -49,13 +49,14 @@ function decodeHtmlText(value: string): string {
   return value
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
+    .replace(/&deg;|&#176;|&#x0*b0;/gi, "°")
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&#39;/gi, "'")
     .replace(/&quot;/gi, '"')
     .replace(/\s+/g, " ")
-    .replace(/[^\x20-\x7E]/g, "")
+    .replace(/[^\x20-\x7E\u00B0]/g, "")
     .trim();
 }
 
