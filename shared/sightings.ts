@@ -8,6 +8,15 @@ export interface Sighting {
   eligibleUntilMs: number;
 }
 
+export interface SightingTelemetry {
+  visibleMinutes: number;
+  maxElevationDeg: number;
+  appearDeg: number;
+  appearDir: string;
+  disappearDeg: number;
+  disappearDir: string;
+}
+
 const WEEKDAYS: Record<string, number> = {
   sun: 0,
   mon: 1,
@@ -260,4 +269,40 @@ export function formatSightingDetails(sighting: Sighting): string {
   ]
     .map(stripAbove)
     .join(" | ");
+}
+
+const DEGREES_PATTERN = /^(\d+)\s*°?$/;
+const ENDPOINT_PATTERN = /^(\d+)\s*°?\s*(?:above\s+)?([A-Z]{1,3})$/i;
+
+function parseDegrees(raw: string, fallback: number): number {
+  const match = DEGREES_PATTERN.exec(raw.trim());
+  if (!match) return fallback;
+  const deg = Number(match[1]);
+  return Number.isSafeInteger(deg) ? deg : fallback;
+}
+
+function parseEndpoint(raw: string): { deg: number; dir: string } {
+  const match = ENDPOINT_PATTERN.exec(raw.trim());
+  if (!match) return { deg: 10, dir: "" };
+  const deg = Number(match[1]);
+  return {
+    deg: Number.isSafeInteger(deg) ? deg : 10,
+    dir: match[2].toUpperCase(),
+  };
+}
+
+export function parseSightingTelemetry(sighting: Sighting): SightingTelemetry {
+  const visibleMinutes = parseVisibleMinutes(sighting.visible) ?? 0;
+  const maxElevationDeg = parseDegrees(sighting.maxHeight, 10);
+  const appear = parseEndpoint(sighting.appears);
+  const disappear = parseEndpoint(sighting.disappears);
+
+  return {
+    visibleMinutes,
+    maxElevationDeg,
+    appearDeg: appear.deg,
+    appearDir: appear.dir,
+    disappearDeg: disappear.deg,
+    disappearDir: disappear.dir,
+  };
 }

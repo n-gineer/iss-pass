@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   formatCountdown,
   formatSightingDetails,
+  parseSightingTelemetry,
   selectNextSighting,
 } from "../shared/sightings.ts";
 
@@ -203,5 +204,70 @@ describe("formatSightingDetails", () => {
     });
 
     assert.equal(formatted, "5 min | 17° | 10° WNW | 10° Horizon");
+  });
+});
+
+describe("parseSightingTelemetry", () => {
+  it("parses standard NASA sighting fields into structured telemetry", () => {
+    const telemetry = parseSightingTelemetry({
+      date: "Wed Dec 02, 6:08 PM",
+      visible: "6 min",
+      maxHeight: "68°",
+      appears: "10° above WSW",
+      disappears: "12° above ENE",
+      startMs: 1_796_263_680_000,
+      eligibleUntilMs: 1_796_264_100_000,
+    });
+
+    assert.deepEqual(telemetry, {
+      visibleMinutes: 6,
+      maxElevationDeg: 68,
+      appearDeg: 10,
+      appearDir: "WSW",
+      disappearDeg: 12,
+      disappearDir: "ENE",
+    });
+  });
+
+  it("handles singular/plural duration words, lowercase directions, and missing degree symbols", () => {
+    const telemetry = parseSightingTelemetry({
+      date: "Thu Dec 03, 5:20 PM",
+      visible: "1 minute",
+      maxHeight: "45",
+      appears: "14 wnw",
+      disappears: "10° above s",
+      startMs: 1_796_347_200_000,
+      eligibleUntilMs: 1_796_347_320_000,
+    });
+
+    assert.deepEqual(telemetry, {
+      visibleMinutes: 1,
+      maxElevationDeg: 45,
+      appearDeg: 14,
+      appearDir: "WNW",
+      disappearDeg: 10,
+      disappearDir: "S",
+    });
+  });
+
+  it("falls back safely when fields are malformed", () => {
+    const telemetry = parseSightingTelemetry({
+      date: "Fri Dec 04, 6:10 PM",
+      visible: "unknown",
+      maxHeight: "high",
+      appears: "horizon",
+      disappears: "",
+      startMs: 1_796_436_600_000,
+      eligibleUntilMs: 1_796_436_720_000,
+    });
+
+    assert.deepEqual(telemetry, {
+      visibleMinutes: 0,
+      maxElevationDeg: 10,
+      appearDeg: 10,
+      appearDir: "",
+      disappearDeg: 10,
+      disappearDir: "",
+    });
   });
 });
