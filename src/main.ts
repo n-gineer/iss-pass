@@ -102,7 +102,7 @@ function bottomTelemetryRow(telemetry: SightingTelemetry): Node {
     align: "baseline",
   }, [
     row({ gap: 0, align: "baseline" }, [
-      telemetryTextNode("appear-deg", `${telemetry.appearDeg}°`, WHITE),
+      telemetryTextNode("appear-deg", `${telemetry.appearDeg}`, WHITE), //omitted ° to save pixels
       telemetryTextNode("appear-dir", telemetry.appearDir, SKY_CYAN),
     ]),
     row({ gap: 0, align: "baseline" }, [
@@ -110,7 +110,7 @@ function bottomTelemetryRow(telemetry: SightingTelemetry): Node {
       telemetryTextNode("visible-dur", `${telemetry.visibleMinutes}m`, WARM_AMBER),
     ]),
     row({ gap: 0, align: "baseline" }, [
-      telemetryTextNode("disappear-deg", `${telemetry.disappearDeg}°`, WHITE),
+      telemetryTextNode("disappear-deg", `${telemetry.disappearDeg}`, WHITE), //omitted ° to save pixels
       telemetryTextNode("disappear-dir", telemetry.disappearDir, SKY_CYAN),
     ]),
   ]);
