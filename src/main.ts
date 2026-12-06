@@ -1,7 +1,7 @@
 import { device } from "@shared/device";
 import {
   formatCountdown,
-  formatSightingDetails, // no longer needed for new sighting elements
+  // formatSightingDetails, // no longer needed for new sighting elements
   parseSightingTelemetry,
   selectNextSighting,
   type Sighting,
@@ -26,6 +26,11 @@ const SUBTLE_WHITE = "#FFFFFF80";
 const HORIZON_CYAN = "#48CAE4FF"; //SKY_CYAN = "#38BDF8FF";
 const SOFT_AMBER = "#F4A261FF"; //WARM_AMBER = "#FBBF24FF";
 
+// Soft, legible colors (visible on black LED display without glaring brightness) 
+const TIMER_GREEN = "#86EFACFF"; // Light Green (&gt; 1 day)
+const TIMER_YELLOW = "#FCD34DFF"; // Light Yellow (1 hour to 1 day)
+const TIMER_RED = "#FCA5A5FF"; // Light Red (&lt;= 1 hour)
+
 const SCREEN_WIDTH = 72;
 const SCREEN_HEIGHT = 16;
 const TOP_ROW_GAP = 2;
@@ -37,6 +42,8 @@ const DEFAULT_CITY = "NASA Headquarters";
 
 const NASA_CITY_PAGE_BASE = "https://iss-sts.hqmce.nasa.gov/iss-sts-cities-html/";
 
+const DAY_MS = 24 * 60 * 60 * 1000; // 86,400,000 ms
+const HOUR_MS = 60 * 60 * 1000; // 3,600,000 ms
 const MINUTE_MS = 60_000;
 const BOUNDARY_BUFFER_MS = 50;
 const EMPTY_REFRESH_MS = 15 * 60_000;
@@ -51,19 +58,29 @@ interface AppSettings {
   };
 }
 
+function getTimerColor(msToStart: number): string { 
+  if (msToStart > DAY_MS) { 
+    return TIMER_GREEN; 
+  } else if (msToStart > HOUR_MS) { 
+    return TIMER_YELLOW; 
+  } else { 
+    return TIMER_RED; 
+  } 
+}
+
 function settingString(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim().length > 0
     ? value.trim()
     : fallback;
 }
 
-function timerFrame(timerText: string): Node {
+function timerFrame(timerText: string, color: string): Node {
   return {
     type: "text",
     id: "timer",
     text: timerText,
     font: TIMER_FONT,
-    color: MOONLIGHT,
+    color,
   };
 }
 
@@ -132,6 +149,7 @@ function buildLayoutElements(
   location: string,
   bottomText: string,
   telemetry: SightingTelemetry | null = null,
+  timerColor: string,
 ) {
   const topChildren: Node[] = [];
   let locationWidth = SCREEN_WIDTH;
@@ -139,7 +157,7 @@ function buildLayoutElements(
   if (timerText.length > 0) {
     const timerWidth = textWidth(timerText, TIMER_FONT);
     locationWidth = Math.max(1, SCREEN_WIDTH - timerWidth - TOP_ROW_GAP);
-    topChildren.push(timerFrame(timerText));
+    topChildren.push(timerFrame(timerText, timerColor));
   }
 
   topChildren.push(locationFrame(location, locationWidth));
@@ -243,6 +261,7 @@ function main(): void {
   let targetBottomText = "";
   let targetTelemetry: SightingTelemetry | null = null;
   let targetKey = "";
+  let targetTimerColor = MOONLIGHT;
   let drawnKey = "";
   const drawnById = new Map<string, string>();
   let drawInFlight = false;
@@ -277,6 +296,7 @@ function main(): void {
           targetLocation,
           targetBottomText,
           targetTelemetry,
+          targetTimerColor,
         );
 
         const nextIds = new Set<string>();
@@ -334,14 +354,16 @@ function main(): void {
   nextLocation: string,
   nextBottomText: string,
   nextTelemetry: SightingTelemetry | null = null,
+  nextTimerColor: string = MOONLIGHT,
   ) => {
     if (stopped) return;
     const telemetryKey = nextTelemetry ? JSON.stringify(nextTelemetry) : "";
-    const nextKey = `${nextTimerText}\0${nextLocation}\0${nextBottomText}\0${telemetryKey}`;
+    const nextKey = `${nextTimerText}\0${nextLocation}\0${nextBottomText}\0${telemetryKey}\0${nextTimerColor}`;
     targetTimerText = nextTimerText;
     targetLocation = nextLocation;
     targetBottomText = nextBottomText;
     targetTelemetry = nextTelemetry;
+    targetTimerColor = nextTimerColor;
     targetKey = nextKey;
     if (targetKey === drawnKey) return;
     void flushDraw().catch(report);
@@ -363,11 +385,15 @@ function main(): void {
       return;
     }
 
+    const msToStart = currentSighting.startMs - nowMs;
+    const timerColor = getTimerColor(msToStart);
+
     requestDraw(
       formatCountdown(currentSighting.startMs, nowMs),
       "", // city, Don't need city displayed perpetually
       "", // don't need row listing anymore. formatSightingDetails(currentSighting),
       parseSightingTelemetry(currentSighting),
+      timerColor,
     );
 
     if (nowMs < currentSighting.startMs) {
