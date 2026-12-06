@@ -16,3 +16,4 @@ dist
 .DS_Store
 *.sw?
 iss_pass.code-workspace
+Get-BusySnapshot.ps1

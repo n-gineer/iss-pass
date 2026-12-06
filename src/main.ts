@@ -1,7 +1,7 @@
 import { device } from "@shared/device";
 import {
   formatCountdown,
-  // formatSightingDetails, // no longer needed for new sighting elements
+  formatSightingDetails, // no longer needed for new sighting elements
   parseSightingTelemetry,
   selectNextSighting,
   type Sighting,
@@ -28,7 +28,7 @@ const SOFT_AMBER = "#F4A261FF"; //WARM_AMBER = "#FBBF24FF";
 
 const SCREEN_WIDTH = 72;
 const SCREEN_HEIGHT = 16;
-const TOP_ROW_GAP = 3;
+const TOP_ROW_GAP = 2;
 const TIMER_FONT = "small" as const;
 
 const DEFAULT_COUNTRY = "United States";
@@ -366,7 +366,7 @@ function main(): void {
     requestDraw(
       formatCountdown(currentSighting.startMs, nowMs),
       city,
-      "",
+      formatSightingDetails(currentSighting),
       parseSightingTelemetry(currentSighting),
     );
 

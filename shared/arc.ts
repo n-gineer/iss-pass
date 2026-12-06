@@ -48,7 +48,7 @@ export function buildPassArcXpm2(telemetry: SightingTelemetry): string {
   });
 }
 
-export const START_PIXEL_COLOR = "#2EC4B6FF"; //#22C55EFF"; // bright green start/appear pixel
+export const START_PIXEL_COLOR = "#22C55EFF"; //#2EC4B6FF"; // bright green start/appear pixel ALT: Tealish
 export const END_PIXEL_COLOR = "#E76F51FF"; //##F87171FF"; // coral red end/disappear pixel
 
 export function buildSinglePixelXpm2(color: string): string {
