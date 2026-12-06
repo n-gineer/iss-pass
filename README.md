@@ -1,16 +1,62 @@
 # ISS Pass
 
-Displays info about the next pass of the International Space Station over a user-configured location, with data provided by NASA directly.
+Displays real-time countdowns, telemetry, and trajectory graphics for the next pass of the International Space Station (ISS) over a user-configured location using data directly from NASA.
 
-Defaults to NASA Headquarters in Washington, D.C., United States
-Find your Nation / [Region/State if applicable] / City from the NASA website: https://iss-sts.hqmce.nasa.gov/
-and THEN enter in the web api settings page EXACTLY as shown on NASA website.
+## Description
+**ISS Pass** brings space tracking to your BUSY Bar. The app retrieves official sighting schedules from NASA for your location, calculates the remaining time until the station becomes visible, and maps out the upcoming orbital pass trajectory on the 72×16 RGB LED screen. Note that timing functions assume you are in the same timezone as the location you set (Default is NASA Headquarters in Washington, D.C.) in the web api settings page, EXACTLY as shown on NASA's sighting [website]('https://iss-sts.hqmce.nasa.gov/'). It is broken up by [Nation] / [Region/State if applicable] / [City]. Leave Region/State blank if none for your country. 
 
+## Screenshots 
+### Front Display (72×16 RGB LED) 
+<p align="left">
+    <img src="screenshots/front-1.png" width="432" alt="Front Display 1" />
+    <img src="screenshots/front-2.png" width="432" alt="Front Display 2" />
+    <img src="screenshots/front-3.png" width="432" alt="Front Display 3" />
+    <img src="screenshots/front-4.png" width="432" alt="Front Display 4" />
+    <img src="screenshots/front-5.png" width="432" alt="Front Display 5" />
+</p> 
 
+### Back Display (160×80 OLED) 
+<p align="left"> 
+    <img src="screenshots/back-1.png" width="480" alt="Back Display 1" />
+</p>
+
+| View Description | Screenshot | 
+| :--- | :---: | 
+| **Front 1: Visible Now** | ![Front 1](screenshots/front-1.png) | 
+| **Front 2: Loading City Data** | ![Front 2](screenshots/front-2.png) | 
+| **Front 3: Red Imminent Pass (≤1h)** | ![Front 3](screenshots/front-3.png) | 
+| **Front 4: Yellow Warning (1d>time>1h)** | ![Front 4](screenshots/front-4.png) | 
+| **Front 5: New Path Drawn** | ![Front 5](screenshots/front-5.png) |
+| **Front 5: Green Relax (>1d)** | ![Front 6](screenshots/front-6.png) | 
+| **Back 1: OLED Overview** | ![Back 1](screenshots/back-1.png) |
+
+## Features
+* **Live Sighting Countdown**: Shows exact days, hours, and minutes remaining until the next visible pass.
+* **Dynamic Color Alerts**: Changes timer color based on time remaining (> 1 day, 1 hour–1 day, ≤ 1 hour).
+* **Trajectory Pass Arc**: Generates a custom pixel-art curve showing the ISS elevation arc with distinct appearance and disappearance endpoint markers.
+* **Orbital Telemetry**: Displays appearance direction/angle, maximum elevation angle, duration, and disappearance direction/angle.
+* **Startup Splash Window**: Briefly displays the target city name on launch before switching to live tracking.
+* **Automatic Error Recovery**: Includes exponential backoff retries and automatic schedule refreshes.
+
+## Settings
+Configure your location parameters in the BUSY Bar mobile/web app settings screen. Location strings must match the exact naming on NASA's sighting website (`https://iss-sts.hqmce.nasa.gov/`):
+
+| Setting | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `Country` | Text | `United States` | Country name exactly as listed on NASA's site. |
+| `Region/State` | Text | `DC` | Region or State (leave blank if your country has no region tier). |
+| `City` | Text | `NASA Headquarters` | City name as listed on NASA's site. |
+
+## License
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
+## Developer & Build Instructions
 
 A JavaScript app for the BUSY Bar, generated from the BUSY JS app template.
 
-## Getting started
+### Getting started
 
 ```sh
 npm install
@@ -19,7 +65,7 @@ npm run app:install   # install it on the BUSY Bar connected over USB
 npm run app:run       # launch the installed app
 ```
 
-## Layout
+### Layout
 
 `src/` is the app — everything in it is yours to edit.
 
@@ -44,7 +90,7 @@ my-app/
 
 Both icons are optional; without them a default is used.
 
-## Resources
+### Resources
 
 Anything in `src/` that isn't a source file is copied into the package, sorted by what the BUSY Bar can read:
 
@@ -61,13 +107,13 @@ A file in `src/images`, `src/animations` or `src/sounds` keeps its folder as lon
 
 Everything the app draws goes through the layout helpers in `@busy-app/busy-lib`: build a tree out of `row` / `column` / `stack`, hand it to `render()`, and send the result with `device.DisplayDraw()`. The screen is 72×16 pixels.
 
-## Input
+### Input
 
 `listen("input", handler)` delivers the device keys: `ok`, `start` and `back` with a `press` / `release` / `short` / `long` / `repeat` action, and `encoder` with a `delta` of `1` or `-1`. It returns an unbind function.
 
 Use `short` as the default action for a button press: it fires once, after a normal press and release. `press` fires immediately on key down and is followed by `short`, so handling `press` as a tap can react twice. Use `long` and `repeat` for hold gestures.
 
-## Commands
+### Commands
 
 | Command | Description |
 | --- | --- |
@@ -92,7 +138,7 @@ npm run app:install -- --addr <host>
 npm run app:install -- --addr <host> --password <password>
 ```
 
-## Build output
+### Build output
 
 The package folder is named after the app id:
 
@@ -106,11 +152,11 @@ dist/
 
 By default the build packs that folder into `dist/io.github.n-gineer.iss_pass.tgz`, with the folder itself at the root of the archive, and removes the folder; `--emit dir` keeps only the folder, `--emit both` keeps both. `--tgz-name` gives the archive another name; `{id}` and `{version}` in it are replaced with the manifest values.
 
-## Releasing
+### Releasing
 
 Pushing a git tag matching the manifest `version` (e.g. `0.1.0`) builds the app and attaches `io.github.n-gineer.iss_pass-<version>.tgz` to a GitHub release. The release notes open with the app's name, id, version and API version. The release fails when the tag differs from the manifest `version`.
 
-## Manifest
+### Manifest
 
 `src/appmeta/manifest.json` carries the app's identity and a couple of knobs (see the [apps documentation](https://github.com/busy-app/busybar-firmware/blob/dev/documentation/JavaScript%20Applications.dox.md)):
 
@@ -127,11 +173,11 @@ Pushing a git tag matching the manifest `version` (e.g. `0.1.0`) builds the app 
 
 Raise `heap_size_kib` if the app runs out of memory.
 
-## Node version
+### Node version
 
 The app builds on Node 24 — the version in `.nvmrc` and the range `engines` allows. Node 26 breaks the build and is excluded. With `fnm` or `nvm` installed, `fnm use` / `nvm use` picks the right one up from `.nvmrc`.
 
-## Settings
+### Settings
 
 To give the app a settings screen, add `src/appmeta/settings.json` describing the fields, then read the stored values:
 

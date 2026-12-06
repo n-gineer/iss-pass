@@ -1,0 +1,39 @@
+sourcecode:
+  type: git
+  location:
+    # Your app's public GitHub repository (required)
+    origin: https://github.com/<owner>/<repo>.git
+
+    # Full 40-character commit SHA, not a tag or branch (required)
+    commit_sha: <commit SHA>  # v1.0.0
+
+    # App folder, if the app isn't in the repository root (optional)
+    # subdir: <folder>
+
+# One ID from the category list (required)
+category: <category ID>
+
+# One line of plain text for the app card (required)
+short_description: Displays real-time countdowns, telemetry, and trajectory graphics for the next pass of the International Space Station (ISS) over a user-configured location using data directly from NASA.
+
+# Text for the app page. Markdown is supported (required)
+description: |
+  <text>
+
+# What's new in this version. Markdown is supported (required)
+changelog: |
+  1.0.0 First release.
+
+# Front screen screenshots. The first one is the app card cover (required)
+screenshots:
+  - screenshots/front-1.png
+  - screenshots/front-2.png
+  - screenshots/front-3.png
+  - screenshots/front-4.png
+  - screenshots/front-5.png
+  - screenshots/front-6.png
+
+# Back screen screenshots (optional)
+back_screenshots:
+  - screenshots/back-1.png
+  # - screenshots/back-2.png
