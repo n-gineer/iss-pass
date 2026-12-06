@@ -365,8 +365,8 @@ function main(): void {
 
     requestDraw(
       formatCountdown(currentSighting.startMs, nowMs),
-      city,
-      formatSightingDetails(currentSighting),
+      "", // city, Don't need city displayed perpetually
+      "", // don't need row listing anymore. formatSightingDetails(currentSighting),
       parseSightingTelemetry(currentSighting),
     );
 
@@ -428,7 +428,14 @@ function main(): void {
     }
 
     if (stopped) return;
+    // 1. Draw initial startup screen with the city name
     requestDraw("", city, "Fetching first sighting...");
+
+    // 2. Block/pause for 2 seconds before fetching & starting countdown 
+    await new Promise((resolve) => setTimeout(resolve, 2000)); 
+    if (stopped) return;
+    
+    // 3. Hand off to data fetching and active tracking
     await refreshSighting();
   };
 
