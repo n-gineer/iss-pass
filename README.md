@@ -1,6 +1,12 @@
 # ISS Pass
 
-Displays the next ISS pass
+Displays info about the next pass of the International Space Station over a user-configured location, with data provided by NASA directly.
+
+Defaults to NASA Headquarters in Washington, D.C., United States
+Find your Nation / [Region/State if applicable] / City from the NASA website: https://iss-sts.hqmce.nasa.gov/
+and THEN enter in the web api settings page EXACTLY as shown on NASA website.
+
+
 
 A JavaScript app for the BUSY Bar, generated from the BUSY JS app template.
 
@@ -8,12 +14,10 @@ A JavaScript app for the BUSY Bar, generated from the BUSY JS app template.
 
 ```sh
 npm install
-npm run build         # build the app into dist/app.andre.iss_pass.tgz
+npm run build         # build the app into dist/io.github.n-gineer.iss_pass.tgz
 npm run app:install   # install it on the BUSY Bar connected over USB
 npm run app:run       # launch the installed app
 ```
-
-The app's id is `app.andre.iss_pass`, set in `src/appmeta/manifest.json`. An id is `<namespace>.<app>`, at most 32 characters, made of Latin letters, digits, underscores, dashes, and dots, and not starting with a dot. If yours still says `app.example`, change it to your own namespace before publishing.
 
 ## Layout
 
@@ -67,8 +71,8 @@ Use `short` as the default action for a button press: it fires once, after a nor
 
 | Command | Description |
 | --- | --- |
-| `npm run build` | empties `dist/` and builds the package into `dist/app.andre.iss_pass.tgz` |
-| `npm run build -- --emit dir` | leaves the `app.andre.iss_pass/` folder instead of the `.tgz` |
+| `npm run build` | empties `dist/` and builds the package into `dist/io.github.n-gineer.iss_pass.tgz` |
+| `npm run build -- --emit dir` | leaves the `io.github.n-gineer.iss_pass/` folder instead of the `.tgz` |
 | `npm run build -- --emit both` | leaves the folder and the `.tgz` |
 | `npm run build -- --out <path>` | builds into `<path>` instead, replacing only this app's package there |
 | `npm run build -- --tgz-name <name>` | names the `.tgz`, e.g. `"{id}-{version}.tgz"` |
@@ -76,7 +80,7 @@ Use `short` as the default action for a button press: it fires once, after a nor
 | `npm run build -- --bundle` | inlines every module into one `main.js` |
 | `npm run build -- --addr <host>` | sets the BUSY Bar address the app connects to, `localhost` by default |
 | `npm run typecheck` | type-checks the app |
-| `npm run app:install` | installs `dist/app.andre.iss_pass.tgz` on the BUSY Bar; build it first with `npm run build` |
+| `npm run app:install` | installs `dist/io.github.n-gineer.iss_pass.tgz` on the BUSY Bar; build it first with `npm run build` |
 | `npm run app:uninstall` | removes the app from the BUSY Bar, keeping its settings |
 | `npm run app:run` | launches the installed app |
 | `npm run app:stop` | quits the running app |
@@ -94,17 +98,17 @@ The package folder is named after the app id:
 
 ```
 dist/
-└── app.andre.iss_pass/
+└── io.github.n-gineer.iss_pass/
     ├── appmeta/manifest.json
     ├── scripts/main.js
     └── images/ animations/ sounds/ resources/
 ```
 
-By default the build packs that folder into `dist/app.andre.iss_pass.tgz`, with the folder itself at the root of the archive, and removes the folder; `--emit dir` keeps only the folder, `--emit both` keeps both. `--tgz-name` gives the archive another name; `{id}` and `{version}` in it are replaced with the manifest values.
+By default the build packs that folder into `dist/io.github.n-gineer.iss_pass.tgz`, with the folder itself at the root of the archive, and removes the folder; `--emit dir` keeps only the folder, `--emit both` keeps both. `--tgz-name` gives the archive another name; `{id}` and `{version}` in it are replaced with the manifest values.
 
 ## Releasing
 
-Pushing a git tag matching the manifest `version` (e.g. `0.1.0`) builds the app and attaches `app.andre.iss_pass-<version>.tgz` to a GitHub release. The release notes open with the app's name, id, version and API version. The release fails when the tag differs from the manifest `version`.
+Pushing a git tag matching the manifest `version` (e.g. `0.1.0`) builds the app and attaches `io.github.n-gineer.iss_pass-<version>.tgz` to a GitHub release. The release notes open with the app's name, id, version and API version. The release fails when the tag differs from the manifest `version`.
 
 ## Manifest
 
