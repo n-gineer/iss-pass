@@ -175,7 +175,7 @@ function buildLayoutElements(
     row({
       width: SCREEN_WIDTH,
       justify: "start",
-      align: "baseline",
+      align: "start", //changed from baseline to start to get away from arc path
       gap: TOP_ROW_GAP,
     }, topChildren),
     bottomNode,
