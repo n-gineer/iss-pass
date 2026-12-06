@@ -3,7 +3,7 @@
 Displays real-time countdowns, telemetry, and trajectory graphics for the next pass of the International Space Station (ISS) over a user-configured location using data directly from NASA.
 
 ## Description
-**ISS Pass** brings space tracking to your BUSY Bar. The app retrieves official sighting schedules from NASA for your location, calculates the remaining time until the station becomes visible, and maps out the upcoming orbital pass trajectory on the 72×16 RGB LED screen. Note that timing functions assume you are in the same timezone as the location you set (Default is NASA Headquarters in Washington, D.C.) in the web api settings page, EXACTLY as shown on NASA's sighting [website]('https://iss-sts.hqmce.nasa.gov/'). It is broken up by [Nation] / [Region/State if applicable] / [City]. Leave Region/State blank if none for your country. 
+**ISS Pass** brings space tracking to your BUSY Bar. The app retrieves official sighting schedules from NASA for your location, calculates the remaining time until the station becomes visible, and maps out the upcoming orbital pass trajectory on the 72×16 RGB LED screen. Note that timing functions assume you are in the same timezone as the location you set (Default is NASA Headquarters in Washington, D.C.) in the web api settings page, EXACTLY as shown on NASA's sighting [website](https://iss-sts.hqmce.nasa.gov/). It is broken up by [Nation] / [Region/State if applicable] / [City]. Leave Region/State blank if none for your country. 
 
 ## Screenshots 
 ### Front Display (72×16 RGB LED) 
@@ -39,7 +39,7 @@ Displays real-time countdowns, telemetry, and trajectory graphics for the next p
 * **Automatic Error Recovery**: Includes exponential backoff retries and automatic schedule refreshes.
 
 ## Settings
-Configure your location parameters in the BUSY Bar mobile/web app settings screen. Location strings must match the exact naming on NASA's sighting website (`https://iss-sts.hqmce.nasa.gov/`):
+Configure your location parameters in the BUSY Bar mobile/web app settings screen. Location strings must match the exact naming on NASA's sighting website (https://iss-sts.hqmce.nasa.gov/):
 
 | Setting | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
