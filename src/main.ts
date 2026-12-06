@@ -332,12 +332,12 @@ function main(): void {
         }
 
         if (changedElements.length > 0) {
-          //TEST ONLY:
-console.log(`[DRAW TICK] Key: "${targetKey}" | Changed IDs:`, changedElements.map(e => e.id));
           await device.DisplayDraw({
             application_name: APP,
             priority: 50,
-            elements: nextElements,
+            elements: nextElements, //modified from changedElements based on Gemini's supposition that 
+            // new trajectory wrote background over timer and somehow timer never got out. I'm not convinced
+            // Tested with --> currentSighting.eligibleUntilMs = nowMs + 10_000; // Forces pass to expire 10s after launch, used right after  const nowMs = Date.now();
           });
           for (const entry of serializedNext) {
             drawnById.set(entry.id, entry.serialized);
@@ -382,9 +382,6 @@ console.log(`[DRAW TICK] Key: "${targetKey}" | Changed IDs:`, changedElements.ma
     }
 
     const nowMs = Date.now();
-
-// --- TEMPORARY TEST LINE (Remove after testing) --- 
-    currentSighting.eligibleUntilMs = nowMs + 10_000; // Forces pass to expire 10s after launch
 
     if (nowMs >= currentSighting.eligibleUntilMs) {
       void refreshSighting().catch(report);
