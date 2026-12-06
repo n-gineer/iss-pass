@@ -332,10 +332,12 @@ function main(): void {
         }
 
         if (changedElements.length > 0) {
+          //TEST ONLY:
+console.log(`[DRAW TICK] Key: "${targetKey}" | Changed IDs:`, changedElements.map(e => e.id));
           await device.DisplayDraw({
             application_name: APP,
             priority: 50,
-            elements: changedElements,
+            elements: nextElements,
           });
           for (const entry of serializedNext) {
             drawnById.set(entry.id, entry.serialized);
@@ -380,6 +382,10 @@ function main(): void {
     }
 
     const nowMs = Date.now();
+
+// --- TEMPORARY TEST LINE (Remove after testing) --- 
+    currentSighting.eligibleUntilMs = nowMs + 10_000; // Forces pass to expire 10s after launch
+
     if (nowMs >= currentSighting.eligibleUntilMs) {
       void refreshSighting().catch(report);
       return;
